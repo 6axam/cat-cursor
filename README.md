@@ -1,3 +1,54 @@
+# Cat Cursor for Linux
+
+A little cat follows your pointer on **Arch Linux with Hyprland**, including **Omarchy**.
+It turns, runs, blinks and falls asleep after eight seconds of stillness.
+The normal pointer stays visible. The overlay passes clicks through to the desktop.
+
+![Midnight, Marmalade, Tuxedo, Calico, Siamese and Smoke](docs/linux.png)
+
+This fork of [brocketdesign/cat-cursor](https://github.com/brocketdesign/cat-cursor)
+adds a native C++17, GTK 4 and Cairo implementation in [linux/](linux/).
+It uses Hyprland's local cursor position socket and Wayland layer-shell.
+No root access or input device permissions are needed to run it.
+
+## Install on Arch or Omarchy
+
+Run inside your Hyprland session. Install the build tools if needed.
+
+```sh
+sudo pacman -S --needed base-devel git
+git clone https://github.com/6axam/cat-cursor.git
+cd cat-cursor/linux
+makepkg -si
+```
+
+Launch **Cat Cursor** from the Omarchy app launcher. Launch it again to turn it off.
+For a custom coat or size, stop the running cat first, then run:
+
+```sh
+cat-cursor --style marmalade --size 100
+```
+
+Use Ctrl+C in the terminal or `cat-cursor --toggle` from another terminal to stop it.
+The default size is 88 logical pixels (range 40–240). Coats from left to right
+are `midnight` (default), `marmalade`, `tuxedo`, `calico`, `siamese` and `smoke`.
+
+To try it without installing the package, with GTK 4.12+, gtk4-layer-shell,
+Cairo, pkg-config and a C++17 compiler installed, run `make check` and
+`./cat-cursor` in `linux/`. After editing packaged sources, regenerate checksums
+with `updpkgsums` from pacman-contrib before rebuilding. Remove the installed
+package with `sudo pacman -R cat-cursor`.
+
+## Scope of this port
+
+Tested on Omarchy 4.6.0 with Hyprland 0.57.2 on x86-64. Other compositors and
+X11 are unsupported. The Linux version currently has six cat coats and motion
+animations. The style editor, other animals, toys, sounds, pointer replacement
+and click or scroll reactions described below belong to the upstream apps.
+
+<details>
+<summary>Original macOS and Windows README</summary>
+
 # Cat Cursor
 
 Your mouse pointer, replaced by a little cat that runs after your mouse. Or a fox. Or a bunny.
@@ -90,3 +141,5 @@ The Windows version is in `windows/` (C#, no extra packages). `dotnet build wind
 On a Mac, your own styles are saved in `~/Library/Application Support/Cat Cursor/styles.json`. `CATCURSOR_DIR=$(mktemp -d) "build/Cat Cursor.app/Contents/MacOS/CatCursor" --logictest` runs the checks without moving your pointer. `promo/` draws the video and pictures, and `promo/sound.py` makes every sound and the music.
 
 Inspired by the "Cat cursor" concept by [bitan paul (@bitan_builds)](https://x.com/bitan_builds/status/2136065279038029899). All code and drawings here were made from scratch.
+
+</details>

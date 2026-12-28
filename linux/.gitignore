@@ -1,0 +1,6 @@
+/cat-cursor
+/test-motion
+/src/
+/pkg/
+*.pkg.tar.*
+*.src.tar.*

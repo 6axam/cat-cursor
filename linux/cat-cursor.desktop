@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Cat Cursor
+Comment=Toggle the cat following your pointer in Hyprland
+Comment[ru]=Показать или скрыть кота, который бегает за курсором в Hyprland
+Exec=cat-cursor --toggle
+Icon=input-mouse
+Terminal=false
+Categories=Utility;

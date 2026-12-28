@@ -1,0 +1,20 @@
+pkgname=cat-cursor
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Animated cat following the pointer on Hyprland'
+arch=('x86_64' 'aarch64')
+options=('!debug')
+url='https://github.com/6axam/cat-cursor'
+license=('LicenseRef-Unspecified')
+depends=('gtk4>=4.12' 'gtk4-layer-shell' 'hyprland' 'cairo' 'glib2' 'gcc-libs')
+source=(main.cpp motion.h draw.h test.cpp Makefile cat-cursor.desktop)
+sha256sums=('d624378181398ff0519ba39afcf9bda9c20c216f3f7ad5a5b49abe72ef2df76c'
+            '83d0a09672330d9e159202b063ab2a41c6a82e35649c3e8407e0071b6765ad9e'
+            '46284439323cc419bd97888e56bc6c6cc600336388656f2e436dce98f9c363b3'
+            'c352a8b5de459fe3f4f0b062b7ddac8cdbc3b990a13ef2ad2aea5628b53958a6'
+            '53bb5fae22a2ea8e264d709e0aabe3dc1880bec6b9a2861deea5c1a2cbef8de7'
+            '6c716a0ec220d4f3e8b70fbd76a2f2624354770460b6c5744782ec8e613800c0')
+
+build() { make; }
+check() { make check; }
+package() { make DESTDIR="$pkgdir" install; }

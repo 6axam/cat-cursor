@@ -51,8 +51,10 @@ struct Follower {
     Point pos, last, trail;
     double size = .72, idle = 0, playFrom = 12, playFor = 15, nextStretch = 14;
     double velocity = 0, scrollIdle = 9, runX = 0, runStart = 0, clock = 0, cooldown = 0;
+    bool busy = false;
+    std::optional<float> volumeChange;
     float wanted = -2.3f;
-    bool started = false, dragging = false;
+    bool started = false, dragging = false, naps = true;
     struct Turn {
         double time, speed;
     };
@@ -62,7 +64,7 @@ struct Follower {
         started = true;
         pos = last = trail = p;
     }
-    void step(double dt, Point p, Mouse& mouse) {
+    void step(double dt, Point p, Mouse& mouse, std::optional<Point> ball = {}) {
         if (!started) jump(p);
         clock += dt;
         cooldown -= dt;
@@ -99,6 +101,8 @@ struct Follower {
             turns.clear();
             cooldown = 3;
         }
+        // Keep idle timing tied to the real pointer while chasing the ball.
+        if (ball && idle > .6 && idle < 5) p = *ball;
         const Act act = anim.act;
         const double dist = hypot(p.x - pos.x, p.y - pos.y);
         // A short trail stabilizes the angle on small movements. Account for the
@@ -144,7 +148,11 @@ struct Follower {
             anim.play(Act::bothPaws, true);
         else if (dragging)
             anim.play(Act::drag);
-        else if (mouse.scroll && !mouse.held)
+        else if (volumeChange) {
+            anim.loudness = *volumeChange;
+            anim.play(Act::meow, true);
+            if (act == Act::meow) anim.step(.13f);
+        } else if (mouse.scroll && !mouse.held)
             anim.play(Act::roll); // A quick swipe just after a tap should still roll.
         else if (duration(act) > 0 && !anim.finished() &&
                  !(moving && (act == Act::stretch || act == Act::wake) && dist > 70 * size)) {
@@ -156,14 +164,16 @@ struct Follower {
                 anim.play(Act::wake);
             else
                 anim.play(unit > (act == Act::run ? 190 : 260) ? Act::run : Act::walk);
-        } else if (act == Act::sleep && idle < .1)
+        } else if (busy)
+            anim.play(Act::loading);
+        else if (act == Act::sleep && idle < .1)
             anim.play(Act::wake);
-        else if (idle > (toy == Plaything::none ? 40 : 80))
+        else if (naps && idle > (toy == Plaything::none ? 40 : 80))
             anim.play(Act::sleep);
         else if (toy != Plaything::none && idle > playFrom) {
             anim.toys = toy;
             if (idle < playFrom + playFor)
-                anim.play(Act::play);
+                anim.play(Act::play, act == Act::play && toy != Plaything::any && anim.toy != toy);
             else {
                 playFrom = idle + random(8, 14);
                 playFor = random(14, 20);
@@ -181,6 +191,7 @@ struct Follower {
         if (anim.act == Act::roll)
             anim.rollTarget += mouse.scroll * (PI / 6); // 12 detents per revolution
         anim.step(float(dt));
+        volumeChange.reset();
         mouse.consume();
     }
 };

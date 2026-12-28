@@ -1,25 +1,30 @@
 pkgname=cat-cursor
-pkgver=0.3.1
+pkgver=0.4.0
 pkgrel=1
 pkgdesc='Animated cat following the pointer on Hyprland'
 arch=('x86_64' 'aarch64')
 options=('!debug')
 url='https://github.com/6axam/cat-cursor'
 license=('LicenseRef-Unspecified')
-depends=('gtk4>=4.12' 'gtk4-layer-shell' 'hyprland' 'libepoxy' 'cairo' 'glib2' 'gcc-libs')
-source=(main.cpp scroll.cpp math3d.h pose.h rig.h follower.h input.h effects.h renderer.h cat.frag test.cpp Makefile cat-cursor.desktop)
-sha256sums=('566e2dd26521de2bdfa3f187b370a22b1877cf9eb934c9c2280455cb057e129c'
-            '1c79d2356b28cb04aa56d4b784893d5e71e058aac9112901a08214d0f61345a6'
+depends=('libpulse' 'gtk4>=4.12' 'gtk4-layer-shell' 'hyprland' 'libepoxy' 'cairo' 'glib2' 'gcc-libs')
+optdepends=('pipewire-audio: play pet sounds' 'pipewire-pulse: monitor volume on PipeWire' 'pyside6: optional local editor')
+source=(main.cpp pictures.h volume.h yarn.h settings.h scroll.cpp math3d.h pose.h rig.h follower.h input.h effects.h renderer.h cat.frag test.cpp Makefile cat-cursor.desktop)
+sha256sums=('1a09cb9c84f1830de1c4b3d2142d920035c628af4130b710aad2752779811741'
+            '467c818ea8e5187f436586c66370a0b9388bd2d9d6ceb67b6e5a8d5f808644c3'
+            '1cffe6b7940cd6acea6ba45be6a441732c776573cb6b84a5c2de94806c33add7'
+            'a86118ec221300fd69e44bfb55fb36b866faf6014fddfb2ce37828c3e0455c4a'
+            'c00a65c88988981e1eda4c4450b028afae87a9f399958f55c37edc63cbc48124'
+            '8de7cabe3cc099a02c5a99a62d21069ec61062babb5301e58e9cbb0522e71bc5'
             '186b29c7c17cc9c94e4d5c71674e044839afa655515c903f732b49c986248ebd'
             '46dad8621480b13a72a1c0083ef7dacbeffdeb3fbc619710713b3ac6befaad4f'
             'c8009b358706cf8f407a121f45a299ab3f6d4b13d7a3baac068d392acd80221e'
-            'edc927c985e8d320709a1b38d99d3628a8063417b6211a0fae4a3e95e7f4743e'
+            'b12ca3ff4a22ba2d53138f502e43c1ebbed3e7a29b667f9b350bbb26d9248f60'
             '6bc4a1cf98d5190c9d0640f9f298169f3d95600f532472980d8feaba788c0bbd'
-            'e393490a4bec89ba32493ce9f796978a18ab6f9f0c08fdbd9d28c74ac568ad12'
+            '81d5f9c5f7391acbe05c1004f1f3ea3f789e0b3ce076ec2e1040ca19cd37e3a1'
             '17eb201d0797dc0d0b349962af678df8b86adea7871f8ab7950988d66ee488e0'
             'f7a97b0766507b10df5404291d749f9ec50c390e3e553ded2b1b2b796a36d739'
-            '4eda9b4fbcc04454c11e37bde61679ee1436520fce91e84239fdc4e35cb8532d'
-            'b485d3637308afb295fb9247bce5929c504dbb764a7186643cdf08f2c5e130e6'
+            'b486fcdf7480ac0826516a768dc1fff31e69c90f0a054e16451e6e9638c3fc8d'
+            '0fa005a70476035393881e7d190ade926e5bd7d410b0601cd98645bd01412ff5'
             '6c716a0ec220d4f3e8b70fbd76a2f2624354770460b6c5744782ec8e613800c0')
 
 build() { make cat-cursor scroll.so; }

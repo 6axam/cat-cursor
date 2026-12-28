@@ -22,6 +22,18 @@ int main() {
     };
     advance(60);
     CHECK(f.anim.act == Act::idle);
+    f.busy = true;
+    advance(1);
+    CHECK(f.anim.act == Act::loading);
+    f.volumeChange = .3f;
+    advance(1);
+    CHECK(f.anim.act == Act::meow && f.anim.loudness == .3f && !f.volumeChange);
+    f.volumeChange = .8f;
+    advance(1);
+    CHECK(f.anim.act == Act::meow && f.anim.t > .13f && f.anim.loudness == .8f);
+    f.busy = false;
+    advance(80);
+    CHECK(f.anim.act == Act::idle);
     for (int i = 1; i <= 3; ++i) {
         char key[] = {char('0' + i), '+', 0};
         m.event(key, p);

@@ -45,6 +45,24 @@ the plugin against matching headers with `make -B PREFIX="$HOME/.local" install-
 or rebuild the Arch package with `makepkg -Cfsi` after restarting Hyprland.
 The plugin checks the host ABI before registering its listener.
 
+## Optional Linux editor and sounds
+
+After installing the overlay, run these commands from the clone’s `linux/`
+directory. The editor and its assets are installed for your user only.
+
+```sh
+sudo pacman -S --needed pyside6 pipewire-audio
+make install-local-studio
+"$HOME/.local/bin/cat-cursor-studio"
+```
+
+Customize the pet, preview animations, import an image or emoji and try the
+throwable yarn ball. Changes apply to the running pet. Enable pet sounds
+and the volume reaction to hear a different meow when the default output
+volume changes. The monitor uses PulseAudio or PipeWire with pipewire-pulse.
+The cat shuffles [four recordings](linux/meows/CREDITS.md) without immediate
+repeats. Rapid changes are limited to one meow every 450 ms.
+
 ## Try it
 
 | Action | Reaction |
@@ -80,17 +98,17 @@ temporary, non-consuming button bindings and removes them at normal exit.
 forwards signed distances to Hyprland’s local event socket. A full turn takes
 12 wheel notches or 180 touchpad axis units. The cat holds its angle for
 0.55 seconds after the last movement, then settles back on its paws.
-It never cancels scrolling. No keyboard listener, raw input device access,
-root privileges at runtime or config file changes are needed.
+It never cancels scrolling. The plugin also reports busy cursors, menus,
+fullscreen state and whether any typing occurred since the last poll.
+The keyboard callback sets a flag without reading or storing key codes.
+The app needs no raw input device access or root privileges at runtime.
 
 Run `CAT_CURSOR_TRACE=1 cat-cursor` to print changes of pose for diagnosis.
 Run `make check` for motion and rig tests. [preview.cpp](linux/preview.cpp)
 renders an eight-second example offscreen via EGL. Build it with `make preview`.
 After changing packaged files, run `updpkgsums` from pacman-contrib.
 
-The Linux app does not include the upstream style editor, audio, custom
-pictures, volume and busy cursor detection or the separate throwable yarn
-window. It currently supports Hyprland only.
+The Linux overlay currently supports Hyprland only.
 
 <details>
 <summary>Original macOS and Windows README</summary>

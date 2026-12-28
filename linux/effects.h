@@ -1,10 +1,12 @@
 #pragma once
 #include "rig.h"
+#include "pictures.h"
 #include <cairo.h>
 
 namespace pet {
 // Draw the screen-space marks from Effects.cs above the 3D character.
 inline void effects(cairo_t* c, const Animator& a, const RigFrame& f, const Style& s) {
+    if (s.animal == Animal::picture) drawPicture(c, a, s);
     cairo_save(c);
     cairo_set_line_cap(c, CAIRO_LINE_CAP_ROUND);
     cairo_set_line_join(c, CAIRO_LINE_JOIN_ROUND);
@@ -36,6 +38,32 @@ inline void effects(cairo_t* c, const Animator& a, const RigFrame& f, const Styl
         cairo_fill(c);
     };
     const double t = a.t, x = f.head.x, y = f.head.y, top = f.earTop.y;
+    if (a.act == Act::meow && !s.word.empty() && t < 1.1) {
+        cairo_save(c);
+        cairo_select_font_face(c, "Noto Sans", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
+        cairo_set_font_size(c, 20);
+        cairo_text_extents_t bounds{};
+        cairo_text_extents(c, s.word.c_str(), &bounds);
+        double width = std::max(60.,bounds.width+26);
+        double scale = std::min(228./width, (.62+.5*a.loudness)*std::min(1.,t/.13));
+        double half = width*scale/2;
+        cairo_translate(c, std::clamp(x + (cos(a.heading)>.2 ? 26 : -26),half+4,236-half),
+                         std::min(198.,top+25));
+        cairo_scale(c, std::max(.001,scale), -std::max(.001,scale));
+        cairo_push_group(c);
+        cairo_arc(c, width/2-17, 0, 17, -pet::PI/2, pet::PI/2);
+        cairo_arc(c, 17-width/2, 0, 17, pet::PI/2, 3*pet::PI/2);
+        cairo_close_path(c);
+        fill(0xfffaf5);
+        spot(0,22,3.5,0xfffaf5);
+        spot(-3,29,2,0xfffaf5);
+        cairo_move_to(c, -.5*bounds.width-bounds.x_bearing,-.5*bounds.height-bounds.y_bearing);
+        color(0x241b20);
+        cairo_show_text(c,s.word.c_str());
+        cairo_pop_group_to_source(c);
+        cairo_paint_with_alpha(c,std::min(1.,(1.1-t)/.22));
+        cairo_restore(c);
+    }
     if (a.toyShow > .02f) {
         const auto toy = Toys::At(a.toy, a.toyTime);
         const auto v = toy.p;

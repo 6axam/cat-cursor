@@ -1,20 +1,24 @@
 # Cat Cursor for Linux
 
-A little cat follows your pointer on **Arch Linux with Hyprland**, including **Omarchy**.
-It runs after the pointer, swats at clicks and hangs on while you drag.
-Leave the pointer still and it will stretch, play with yarn and fall asleep.
-The normal pointer stays visible. The overlay passes clicks through to the desktop.
+A little cat chases your **normal mouse pointer** on Arch Linux and Omarchy.
+It turns in 3D, runs to catch up, taps the tip of the cursor and rolls with
+the wheel or a two-finger swipe. The transparent overlay passes input through
+to the window underneath.
 
-![Midnight, Marmalade, Tuxedo, Calico, Siamese and Smoke](docs/linux.png)
+![Linux renderer showing running, paw taps, dragging and rolling](docs/linux-demo.gif)
 
 This fork of [brocketdesign/cat-cursor](https://github.com/brocketdesign/cat-cursor)
-adds a native C++17, GTK 4 and Cairo implementation in [linux/](linux/).
-It uses Hyprland's local cursor position socket and Wayland layer-shell.
-No root access or input device permissions are needed to run it.
+ports the original follower, spring animation, 3D rig and shader to C++ and
+OpenGL. The preview uses the Linux renderer with a scripted pointer path.
+On your desktop the pointer keeps its own theme, size and shape.
 
-## Install on Arch or Omarchy
+## Install on Arch Linux or Omarchy
 
-Run inside your Hyprland session. Install the build tools if needed.
+Tested on Omarchy 4.6.0, Hyprland 0.57.2 and x86-64. Requires a Hyprland
+Wayland session with the Lua API, GTK 4.12+, gtk4-layer-shell and OpenGL 3.3.
+The Arch package includes a small Hyprland plugin for touchpad scrolling.
+It loads into the compositor when you launch the app. See below for a
+wheel-only build without the plugin.
 
 ```sh
 sudo pacman -S --needed base-devel git
@@ -23,50 +27,68 @@ cd cat-cursor/linux
 makepkg -si
 ```
 
-Launch **Cat Cursor** from the Omarchy app launcher. Launch it again to turn it off.
-For a custom coat or size, stop the running cat first, then run:
+Open **Cat Cursor** from your launcher. Open it again to stop it. You can
+also run `cat-cursor --toggle` in a terminal. The app does not enable autostart.
+
+To build for just your user, install the dependencies listed in
+[PKGBUILD](linux/PKGBUILD) and run the following from `linux/`:
 
 ```sh
-cat-cursor --style marmalade --size 100
+make check
+make PREFIX="$HOME/.local" install
+# Optional, for smooth scrolling and touchpad gestures
+make PREFIX="$HOME/.local" install-scroll
 ```
 
-Use Ctrl+C in the terminal or `cat-cursor --toggle` from another terminal to stop it.
-The default size is 88 logical pixels (range 40–240). Coats from left to right
-are `midnight` (default), `marmalade`, `tuxedo`, `calico`, `siamese` and `smoke`.
+Stop Cat Cursor before reinstalling. After a Hyprland upgrade, rebuild
+the plugin against matching headers with `make -B PREFIX="$HOME/.local" install-scroll`
+or rebuild the Arch package with `makepkg -Cfsi` after restarting Hyprland.
+The plugin checks the host ABI before registering its listener.
 
-To try it without installing the package, with GTK 4.12+, gtk4-layer-shell,
-Cairo, pkg-config and a C++17 compiler installed, run `make check` and
-`./cat-cursor` in `linux/`. After editing packaged sources, regenerate checksums
-with `updpkgsums` from pacman-contrib before rebuilding. Remove the installed
-package with `sudo pacman -R cat-cursor`.
+## Try it
 
-## Mouse reactions
-
-![Click, drag, roll, stretch, play and sleep poses](docs/linux-reactions.png)
-
-| Try this | What the cat does |
+| Action | Reaction |
 | --- | --- |
-| Left or right click | Swats with the corresponding paw |
-| Middle click | Raises both paws |
-| Hold the left button and move more than 6 logical pixels | Hangs on until you release |
-| Scroll up or down | Rolls in the direction of the wheel |
-| Move back and forth five times in 1.3 seconds | Purrs with hearts, or gets dizzy if you shake quickly |
-| Leave the mouse still | Stretches at 7 seconds, plays with yarn at 12 and naps at 40 |
+| Move slowly or quickly in any direction | Walk or run, turn, then settle facing the viewer |
+| Click the left, right or middle button | Tap the pointer with one paw or both |
+| Hold the left button and move more than six logical pixels | Reach forward with both paws and push with the hind legs |
+| Scroll vertically or horizontally | Curl up and roll in the direction of the gesture |
+| Reverse direction five times in 1.3 seconds | Purr with hearts or tumble with stars, depending on speed |
+| Leave the pointer still | Sit after six seconds, play around 12 seconds and nap after 80 seconds |
 
-The app registers temporary, non-consuming mouse bindings through Hyprland's
-Lua API and receives the resulting events via its local socket. This requires
-a Lua-enabled Hyprland with `hyprctl eval`. It does not edit your config, read
-keyboard events or access raw input devices. On normal exit the app removes
-its bindings. If killed abruptly, restart it and toggle it off to clean up.
-Without Lua support the cat can still follow the pointer, but button and
-wheel reactions are unavailable.
+Stop the current instance before selecting a different character or toy.
 
-## Scope of this port
+```sh
+cat-cursor --style marmalade --size 95 --toy fish
+cat-cursor --style midnight --toy any
+cat-cursor --wheel-only
+```
 
-Tested on Omarchy 4.6.0 with Hyprland 0.57.2 on x86-64. Other compositors and
-X11 are unsupported. The Linux renderer uses six cat coats and a yarn toy.
-The style editor, other animals, sounds, extra toys and pointer replacement
-described below belong to the upstream apps.
+- `--size` accepts 40–240. The default is 72 percent of the rig’s native scale.
+- `--style` accepts `midnight` (default), `marmalade`, `tuxedo`, `calico`,
+  `siamese`, `smoke`, `fox`, `bunny`, `bear`, `puppy` and `santa`.
+- `--toy` accepts `yarn` (default), `mouse`, `feather`, `fish`, `any` or `none`.
+  With toys disabled the cat naps after 40 seconds.
+- `--wheel-only` skips loading the scroll plugin and uses Hyprland wheel bindings.
+  These bindings do not receive two-finger scrolling.
+
+## How input works
+
+The app reads the pointer position over local Hyprland IPC. It registers
+temporary, non-consuming button bindings and removes them at normal exit.
+[The scroll plugin](linux/scroll.cpp) observes the compositor's axis signal and
+forwards direction changes and periodic updates to Hyprland’s local event socket.
+It never cancels scrolling. No keyboard listener, raw input device access,
+root privileges at runtime or config file changes are needed.
+
+Run `CAT_CURSOR_TRACE=1 cat-cursor` to print changes of pose for diagnosis.
+Run `make check` for motion and rig tests. [preview.cpp](linux/preview.cpp)
+renders an eight-second example offscreen via EGL. Build it with `make preview`.
+After changing packaged files, run `updpkgsums` from pacman-contrib.
+
+The Linux app does not include the upstream style editor, audio, custom
+pictures, volume and busy cursor detection or the separate throwable yarn
+window. It currently supports Hyprland only.
 
 <details>
 <summary>Original macOS and Windows README</summary>

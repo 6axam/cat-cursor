@@ -1,12 +1,19 @@
 PREFIX ?= /usr
-PKGS = gtk4-layer-shell-0 gtk4
+PKGS = gtk4-layer-shell-0 gtk4 epoxy
 CXXFLAGS ?= -O2
 compile = $(CXX) $(CPPFLAGS) $(CXXFLAGS) -Wall -Wextra -std=c++17 $(shell pkg-config --cflags $(PKGS)) $< $(LDFLAGS) $(shell pkg-config --libs $(PKGS)) -o $@
+HEADERS = math3d.h pose.h rig.h follower.h renderer.h effects.h shader.inc
 
-cat-cursor: main.cpp motion.h draw.h input.h reactions.h
+cat-cursor: main.cpp input.h $(HEADERS)
 	$(compile)
 
-test-motion: test.cpp motion.h draw.h input.h reactions.h
+shader.inc: cat.frag
+	@{ echo 'R"GLSL('; cat $<; echo ')GLSL"'; } >$@
+
+preview: preview.cpp $(HEADERS)
+	$(compile)
+
+test-motion: test.cpp $(HEADERS)
 	$(compile)
 
 check: test-motion cat-cursor
@@ -20,6 +27,13 @@ install: cat-cursor
 	install -Dm644 cat-cursor.desktop $(DESTDIR)$(PREFIX)/share/applications/cat-cursor.desktop
 
 clean:
-	rm -f cat-cursor test-motion
+	rm -f cat-cursor test-motion preview shader.inc scroll.so
 
 .PHONY: check install clean
+
+scroll.so: scroll.cpp
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -fPIC -shared -fno-gnu-unique -std=c++23 $(shell pkg-config --cflags hyprland) $< $(LDFLAGS) -o $@
+
+install-scroll: scroll.so
+	install -Dm755 scroll.so $(DESTDIR)$(PREFIX)/lib/cat-cursor/scroll.so
+.PHONY: install-scroll

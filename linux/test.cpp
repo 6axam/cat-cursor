@@ -1,75 +1,122 @@
-#include "motion.h"
-#include "reactions.h"
-#include "draw.h"
+#include "follower.h"
+#include "renderer.h"
 #include <cstdio>
 #include <cstdlib>
 
-static void check(bool condition) {
-    if (!condition) std::abort();
-}
+#define CHECK(x)                                                                                             \
+    do {                                                                                                     \
+        if (!(x)) {                                                                                          \
+            std::fprintf(stderr, "Failed at line %d: %s\n", __LINE__, #x);                                   \
+            std::exit(1);                                                                                    \
+        }                                                                                                    \
+    } while (false)
 
-int main(int argc, char** argv) {
-    Reactions r;
-    auto frame = [&](int x=0, int dx=0) { r.step(.02,x,0,dx,0); };
-    for (int button=1; button<=3; ++button) {
-        char key[]={char('0'+button),'+',0};
-        r.event(key,0,0);
-        for (int i=0;i<25;++i) frame();
-        check(r.act==(button==1?"leftPaw":button==2?"rightPaw":"bothPaws") && r.t<=.16);
-        key[1]='-';
-        r.event(key,0,0);
-        for (int i=0;i<25;++i) frame();
-        check(r.act=="idle");
+int main() {
+    using namespace pet;
+    Mouse m;
+    Follower f;
+    Point p = {350, -250};
+    auto advance = [&](int n) {
+        while (n-- > 0)
+            f.step(1. / 60, p, m);
+    };
+    advance(60);
+    CHECK(f.anim.act == Act::idle);
+    for (int i = 1; i <= 3; ++i) {
+        char key[] = {char('0' + i), '+', 0};
+        m.event(key, p);
+        advance(35);
+        CHECK(f.anim.act == (i == 1 ? Act::leftPaw : i == 2 ? Act::rightPaw : Act::bothPaws));
+        CHECK(f.anim.t < .19 && f.anim.t >= .16f);
+        if (i != 2) CHECK(f.anim.pose.fl.x > 30);
+        if (i != 1) CHECK(f.anim.pose.fr.x > 30);
+        key[1] = '-';
+        m.event(key, p);
+        advance(40);
+        CHECK(f.anim.act == Act::idle);
     }
-    r.event("1+",0,0);
-    frame(6,6); check(!r.dragging);
-    frame(7,1); check(r.dragging && r.act=="drag");
-    r.event("1-",7,0); check(!r.dragging);
-    r.event("up",0,0); frame(); check(r.act=="roll" && r.poseTime()>0);
-    for (int i=0;i<25;++i) frame();
-    r.event("down",0,0); frame(); check(r.act=="roll" && r.poseTime()<0);
-    for (int d: {20,100}) {
-        r={};
-        for (int i=0;i<6;++i) frame(0,i%2?d:-d);
-        check(r.act==(d==20?"purr":"fall"));
+    m.event("1+", p);
+    m.event("1-", p);
+    advance(1);
+    CHECK(f.anim.act == Act::leftPaw && !f.anim.held);
+    m.event("1+", p);
+    advance(1);
+    p.x += 6;
+    advance(1);
+    CHECK(!f.dragging);
+    p.x += 1;
+    advance(12);
+    CHECK(f.dragging && f.anim.act == Act::drag);
+    CHECK(f.anim.pose.fl.x > 30 && f.anim.pose.fr.x > 30);
+    m.event("1-", p);
+    advance(1);
+    CHECK(!f.dragging && f.anim.act != Act::drag);
+    advance(50);
+    for (auto key : {"up", "down"}) {
+        m.event(key, p);
+        advance(10);
+        CHECK(f.anim.act == Act::roll);
+        CHECK((key[0] == 'u' ? -1 : 1) * f.anim.pose.rollY > 1);
+        advance(50);
+        CHECK(f.anim.act == Act::idle && std::abs(f.anim.pose.rollY) < .05);
     }
-    r={};
-    for (int i=0;i<2100;++i) {
-        frame();
-        if (i==360) check(r.act=="stretch");
-        if (i==700) check(r.act=="play");
+    p.y += 300;
+    advance(1);
+    CHECK(f.anim.act == Act::run);
+    advance(14);
+    CHECK(std::sin(f.anim.heading) > .9);
+    advance(80);
+    CHECK(std::sin(f.anim.heading) < 0);
+    advance(300);
+    CHECK(f.anim.act == Act::sit);
+    advance(480);
+    CHECK(f.anim.act == Act::play && f.anim.toyShow > .5);
+    advance(4200);
+    CHECK(f.anim.act == Act::sleep && f.anim.eyes() == EyeMode::closed);
+    p.x += 10;
+    advance(2);
+    CHECK(f.anim.act == Act::wake);
+    for (double dx : {18., 100.}) {
+        f = {};
+        advance(3);
+        for (int i = 0; i < 6; ++i) {
+            p.x += i % 2 ? -dx : dx;
+            advance(2);
+        }
+        CHECK(f.anim.act == (dx == 18. ? Act::purr : Act::fall));
     }
-    check(r.sleepTime()>9);
-    frame(2,2); check(r.act=="wake");
-    Motion m;
-    m.step(.02, 0, 0, 1920, 1080, 88);
-    check(m.x == 0 && m.y == 0);
-    m.step(.02, 1919, 1079, 1920, 1080, 88);
-    check(m.x > 0 && m.x < 1832 && m.speed > 0);
-    for (int i=0; i<500; ++i) m.step(.02, 1919, 1079, 1920, 1080, 88);
-    check(m.idle > 9 && m.speed < .001 && std::round(m.x)==1832 && std::round(m.y)==992);
-    m.step(.02, 20, 50, 1920, 1080, 88);
-    check(!m.idle && m.facing == -1);
-
-    auto image = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 6*128, 128);
-    auto cr = cairo_create(image);
-    int i = 0;
-    for (auto& coat : cat_cursor::coats) {
-        cairo_save(cr);
-        cairo_translate(cr, 64+128*i, 64);
-        draw_pet(cr, coat.name.data(), 1, i%3==1 ? .85 : 0, 1.2, i%3==2 ? 10 : 0);
-        cairo_restore(cr);
-        check(cairo_status(cr) == CAIRO_STATUS_SUCCESS);
-        cairo_surface_flush(image);
-        auto pixels = reinterpret_cast<unsigned*>(cairo_image_surface_get_data(image));
-        int painted = 0;
-        for (int row=0; row<128; ++row)
-            for (int col=0; col<128; ++col)
-                painted += pixels[row*768+128*i+col] != 0;
-        check(painted > 1500);
-        ++i;
+    f = {};
+    m.event("1+", p);
+    m.event("1-", p);
+    advance(1);
+    m.event("down", p);
+    advance(1);
+    CHECK(f.anim.act == Act::roll);
+    for (int i = 0; i < 60; ++i) {
+        if (i % 3 == 0) m.event("up", p);
+        advance(1);
+        CHECK(f.anim.act == Act::roll);
     }
-    if (argc==2) check(cairo_surface_write_to_png(image,argv[1]) == CAIRO_STATUS_SUCCESS);
-    cairo_destroy(cr);
-    cairo_surface_destroy(image);
+    CHECK(f.anim.pose.rollY < -6);
+    advance(55);
+    CHECK(f.anim.act == Act::idle);
+    int frames = 0;
+    for (const auto& style : Style::Builtins) {
+        if (style.animal == Animal::picture) continue;
+        for (int i = 0; i <= int(Act::play); ++i) {
+            Animator a;
+            a.play(Act(i));
+            for (int j = 0; j < 48; ++j) {
+                a.heading += .12f;
+                a.step(1.f / 30);
+                auto frame = buildFrame(a, style);
+                CHECK(frame.prims.size() <= 100 && frame.prims.size() == frame.u.view.z);
+                CHECK(std::isfinite(frame.u.headC.x) && std::isfinite(frame.paw.y));
+                for (const auto& bone : frame.prims)
+                    CHECK(std::isfinite(bone.a.x + bone.b.y + bone.a.z + bone.b.w) && bone.a.w > 0);
+                ++frames;
+            }
+        }
+    }
+    std::printf("Mouse gestures, idle cycle and %d rig frames passed.\n", frames);
 }

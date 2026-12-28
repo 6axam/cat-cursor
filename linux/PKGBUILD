@@ -1,22 +1,27 @@
 pkgname=cat-cursor
-pkgver=0.2.0
+pkgver=0.3.0
 pkgrel=1
 pkgdesc='Animated cat following the pointer on Hyprland'
 arch=('x86_64' 'aarch64')
 options=('!debug')
 url='https://github.com/6axam/cat-cursor'
 license=('LicenseRef-Unspecified')
-depends=('gtk4>=4.12' 'gtk4-layer-shell' 'hyprland' 'cairo' 'glib2' 'gcc-libs')
-source=(main.cpp motion.h draw.h input.h reactions.h test.cpp Makefile cat-cursor.desktop)
-sha256sums=('0909641c1f5ebfeac15ca615784ed1d465b5f34ae5874f4c2e0e43da2e32b9ee'
-            '0f77d709b0164bc1a6c8fe855e42e70c0667fa8618d59b4f105553902835bcde'
-            'bd9347b1ab6d3c0e0914d8245169338448223cae28da6747b484edee3715f912'
-            '56118ae41e71194ed9f37391b052c23cbc598aac95c9c816f3c95a01c6b4d9c5'
-            '819a96c17b7497554fd417a663b80bcae7c9daac69af83ccd930f30bff20cb32'
-            '5225d1d9e71c16c01f95c2426173d21874ce876f82e9f92ebbb0673c6820411f'
-            'db33b0adf9ca59abce7d2dda94360f9c1b545d755227e1e223e3914098e8d4bf'
+depends=('gtk4>=4.12' 'gtk4-layer-shell' 'hyprland' 'libepoxy' 'cairo' 'glib2' 'gcc-libs')
+source=(main.cpp scroll.cpp math3d.h pose.h rig.h follower.h input.h effects.h renderer.h cat.frag test.cpp Makefile cat-cursor.desktop)
+sha256sums=('566e2dd26521de2bdfa3f187b370a22b1877cf9eb934c9c2280455cb057e129c'
+            '849c1f333ba892762010cbec8ca2bef9d6ae2bd82fde71d9b9f00c250180b6a5'
+            '186b29c7c17cc9c94e4d5c71674e044839afa655515c903f732b49c986248ebd'
+            '663645580632140eb031090bfc647e759aa27665614751ab38932c8209bc0bea'
+            'c8009b358706cf8f407a121f45a299ab3f6d4b13d7a3baac068d392acd80221e'
+            '9bc138cbc1a0d4b8ddeb5643375d608947c6c664d8580e8892223b25c84f35cf'
+            '6bc4a1cf98d5190c9d0640f9f298169f3d95600f532472980d8feaba788c0bbd'
+            'e393490a4bec89ba32493ce9f796978a18ab6f9f0c08fdbd9d28c74ac568ad12'
+            '17eb201d0797dc0d0b349962af678df8b86adea7871f8ab7950988d66ee488e0'
+            'f7a97b0766507b10df5404291d749f9ec50c390e3e553ded2b1b2b796a36d739'
+            '644cad2f2437019f29bf257e90cba38db502f786d1063e235d2f198b276b9678'
+            'b485d3637308afb295fb9247bce5929c504dbb764a7186643cdf08f2c5e130e6'
             '6c716a0ec220d4f3e8b70fbd76a2f2624354770460b6c5744782ec8e613800c0')
 
-build() { make; }
+build() { make cat-cursor scroll.so; }
 check() { make check; }
-package() { make DESTDIR="$pkgdir" install; }
+package() { make DESTDIR="$pkgdir" install install-scroll; }

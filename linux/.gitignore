@@ -4,3 +4,6 @@
 /pkg/
 *.pkg.tar.*
 *.src.tar.*
+/shader.inc
+/preview
+/scroll.so

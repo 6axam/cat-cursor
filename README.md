@@ -52,7 +52,7 @@ The plugin checks the host ABI before registering its listener.
 | Move slowly or quickly in any direction | Walk or run, turn, then settle facing the viewer |
 | Click the left, right or middle button | Tap the pointer with one paw or both |
 | Hold the left button and move more than six logical pixels | Reach forward with both paws and push with the hind legs |
-| Scroll vertically or horizontally | Curl up and roll in the direction of the gesture |
+| Scroll vertically or horizontally | Roll 30° per wheel notch, or proportionally to two-finger travel |
 | Reverse direction five times in 1.3 seconds | Purr with hearts or tumble with stars, depending on speed |
 | Leave the pointer still | Sit after six seconds, play around 12 seconds and nap after 80 seconds |
 
@@ -77,7 +77,9 @@ cat-cursor --wheel-only
 The app reads the pointer position over local Hyprland IPC. It registers
 temporary, non-consuming button bindings and removes them at normal exit.
 [The scroll plugin](linux/scroll.cpp) observes the compositor's axis signal and
-forwards direction changes and periodic updates to Hyprland’s local event socket.
+forwards signed distances to Hyprland’s local event socket. A full turn takes
+12 wheel notches or 180 touchpad axis units. The cat holds its angle for
+0.55 seconds after the last movement, then settles back on its paws.
 It never cancels scrolling. No keyboard listener, raw input device access,
 root privileges at runtime or config file changes are needed.
 

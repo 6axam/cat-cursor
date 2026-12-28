@@ -56,9 +56,29 @@ int main() {
         m.event(key, p);
         advance(10);
         CHECK(f.anim.act == Act::roll);
-        CHECK((key[0] == 'u' ? -1 : 1) * f.anim.pose.rollY > 1);
+        CHECK(std::abs(f.anim.pose.rollY - (key[0] == 'u' ? -1 : 1) * PI / 6) < .001);
+        advance(18);
+        CHECK(std::abs(std::abs(f.anim.pose.rollY) - PI / 6) < .001);
         advance(50);
         CHECK(f.anim.act == Act::idle && std::abs(f.anim.pose.rollY) < .05);
+    }
+    for (auto bad : {"scroll:nan", "scroll:inf", "scroll:", "scroll:1x", "scroll:1e40"})
+        m.event(bad, p);
+    CHECK(m.scroll == 0);
+    for (int fps : {30, 60, 144}) {
+        Follower pet;
+        auto settle = [&] {
+            for (int i = 0; i < fps / 4; ++i) pet.step(1. / fps, p, m);
+        };
+        m.event("scroll:0.125", p);
+        settle();
+        CHECK(std::abs(pet.anim.pose.rollY - PI / 48) < .0001);
+        for (int i = 0; i < 7; ++i) m.event("scroll:0.125", p);
+        settle();
+        CHECK(std::abs(pet.anim.pose.rollY - PI / 6) < .0001);
+        m.event("scroll:-1", p);
+        settle();
+        CHECK(std::abs(pet.anim.pose.rollY) < .0001);
     }
     p.y += 300;
     advance(1);

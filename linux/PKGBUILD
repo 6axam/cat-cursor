@@ -1,5 +1,5 @@
 pkgname=cat-cursor
-pkgver=0.3.0
+pkgver=0.3.1
 pkgrel=1
 pkgdesc='Animated cat following the pointer on Hyprland'
 arch=('x86_64' 'aarch64')
@@ -9,16 +9,16 @@ license=('LicenseRef-Unspecified')
 depends=('gtk4>=4.12' 'gtk4-layer-shell' 'hyprland' 'libepoxy' 'cairo' 'glib2' 'gcc-libs')
 source=(main.cpp scroll.cpp math3d.h pose.h rig.h follower.h input.h effects.h renderer.h cat.frag test.cpp Makefile cat-cursor.desktop)
 sha256sums=('566e2dd26521de2bdfa3f187b370a22b1877cf9eb934c9c2280455cb057e129c'
-            '849c1f333ba892762010cbec8ca2bef9d6ae2bd82fde71d9b9f00c250180b6a5'
+            '1c79d2356b28cb04aa56d4b784893d5e71e058aac9112901a08214d0f61345a6'
             '186b29c7c17cc9c94e4d5c71674e044839afa655515c903f732b49c986248ebd'
-            '663645580632140eb031090bfc647e759aa27665614751ab38932c8209bc0bea'
+            '46dad8621480b13a72a1c0083ef7dacbeffdeb3fbc619710713b3ac6befaad4f'
             'c8009b358706cf8f407a121f45a299ab3f6d4b13d7a3baac068d392acd80221e'
-            '9bc138cbc1a0d4b8ddeb5643375d608947c6c664d8580e8892223b25c84f35cf'
+            'edc927c985e8d320709a1b38d99d3628a8063417b6211a0fae4a3e95e7f4743e'
             '6bc4a1cf98d5190c9d0640f9f298169f3d95600f532472980d8feaba788c0bbd'
             'e393490a4bec89ba32493ce9f796978a18ab6f9f0c08fdbd9d28c74ac568ad12'
             '17eb201d0797dc0d0b349962af678df8b86adea7871f8ab7950988d66ee488e0'
             'f7a97b0766507b10df5404291d749f9ec50c390e3e553ded2b1b2b796a36d739'
-            '644cad2f2437019f29bf257e90cba38db502f786d1063e235d2f198b276b9678'
+            '4eda9b4fbcc04454c11e37bde61679ee1436520fce91e84239fdc4e35cb8532d'
             'b485d3637308afb295fb9247bce5929c504dbb764a7186643cdf08f2c5e130e6'
             '6c716a0ec220d4f3e8b70fbd76a2f2624354770460b6c5744782ec8e613800c0')
 

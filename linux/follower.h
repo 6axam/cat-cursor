@@ -1,5 +1,6 @@
 #pragma once
 #include "rig.h"
+#include <charconv>
 #include <deque>
 #include <optional>
 #include <string_view>
@@ -10,7 +11,8 @@ struct Point {
     double x = 0, y = 0;
 };
 struct Mouse {
-    int held = 0, pressed = 0, scroll = 0;
+    int held = 0, pressed = 0;
+    double scroll = 0; // signed wheel steps accumulated between frames
     std::optional<Point> down;
     void event(std::string_view key, Point pointer) {
         if (key == "reset") {
@@ -18,7 +20,15 @@ struct Mouse {
             return;
         }
         if (key == "up" || key == "down") {
-            scroll += key == "up" ? 6 : -6;
+            scroll += key == "up" ? -1 : 1;
+            return;
+        }
+        if (key.substr(0, 7) == "scroll:") {
+            double steps;
+            auto end = key.data() + key.size();
+            auto result = std::from_chars(key.data() + 7, end, steps);
+            if (result.ec == std::errc{} && result.ptr == end && std::isfinite(steps) && std::abs(steps) <= 1000)
+                scroll += steps;
             return;
         }
         if (key.size() != 2 || key[0] < '1' || key[0] > '3') return;
@@ -32,7 +42,7 @@ struct Mouse {
             if (bit == 1) down.reset();
         }
     }
-    void consume() { pressed = scroll = 0; }
+    void consume() { pressed = 0; scroll = 0; }
 };
 
 struct Follower {
@@ -139,7 +149,7 @@ struct Follower {
         else if (duration(act) > 0 && !anim.finished() &&
                  !(moving && (act == Act::stretch || act == Act::wake) && dist > 70 * size)) {
             // Let a tap or other one-shot animation finish.
-        } else if (scrollIdle < .32 && act == Act::roll)
+        } else if (scrollIdle < .55 && act == Act::roll)
             anim.play(Act::roll);
         else if (moving) {
             if (act == Act::sleep && anim.t > 3 && dist < 90 * size)
@@ -168,8 +178,8 @@ struct Follower {
         } else
             anim.play(Act::idle);
         anim.gait = anim.act == Act::run ? clamp(unit / 120, 2, 3.4f) : clamp(unit / 55, 1.1f, 2.6f);
-        if (mouse.scroll)
-            anim.rollSpeed = clamp(abs(mouse.scroll) * 1.1f + 4, 4, 16) * (mouse.scroll > 0 ? -1 : 1);
+        if (anim.act == Act::roll)
+            anim.rollTarget += mouse.scroll * (PI / 6); // 12 detents per revolution
         anim.step(float(dt));
         mouse.consume();
     }

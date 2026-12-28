@@ -394,7 +394,7 @@ struct Animator {
     float phase = 0;              // walk cycle
     float gait = 1.3f;            // cycles per second, set by the follower
     bool held = false;            // button still down: keep the paw on the ground
-    float rollAngle = 0, rollSpeed = 5, loudness = 0.7f;
+    float rollAngle = 0, rollTarget = 0, loudness = 0.7f;
     float blinkAt = 2, twitchAt = 3;
     Plaything toys = Plaything::yarn, toy = Plaything::yarn; // what it may play with, and the toy in use
     float toyTime = 0, toyShow = 0;                          // it pops in, and shrinks away when play stops
@@ -423,7 +423,7 @@ struct Animator {
         act = a;
         t = 0;
         if (a == Act::roll)
-            rollAngle = 0;
+            rollAngle = rollTarget = pose.rollY;
         if (a == Act::play)
             toy = Toys::Pick(toys);
     }
@@ -433,7 +433,7 @@ struct Animator {
         toyShow = act == Act::play ? 1 : 0;
         time = x;
         phase = x * gait;
-        rollAngle = x * rollSpeed;
+        rollAngle = rollTarget = x * 5;
         pose = target();
         motion = {};
     }
@@ -452,7 +452,8 @@ struct Animator {
         toyShow += ((act == Act::play ? 1 : 0) - toyShow) * (1 - std::exp(-(act == Act::play ? 9 : 16) * dt));
         phase = frac(phase + gait * dt);
         if (act == Act::roll)
-            rollAngle += rollSpeed * dt;
+            // Smooth only the distance already received. No free spin between ticks.
+            rollAngle += (rollTarget - rollAngle) * (1 - std::exp(-45.f * dt));
         if (time > blinkAt + 0.16f)
             blinkAt = time + (float)random(1.8, 4.5);
         if (time > twitchAt + 0.25f)

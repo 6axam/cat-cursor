@@ -6,13 +6,17 @@
 // All coordinates here are monitor-local logical pixels, y down.
 struct Motion {
     double x = 0, y = 0, facing = 1, speed = 0, phase = 0, idle = 0;
-    int lastX = 0, lastY = 0;
+    int turnX = 0, lastX = 0, lastY = 0;
     bool started = false;
 
-    void step(double dt, int px, int py, int width, int height, int size) {
+    void step(double dt, int px, int py, int width, int height, int size, bool dragging=false) {
         if (started && px == lastX && py == lastY) idle += dt;
         else idle = 0;
-        if (started && px != lastX) facing = px > lastX ? 1 : -1;
+        if (!started) turnX=px;
+        if (std::abs(px-turnX)>6) {
+            facing = px>turnX ? 1 : -1;
+            turnX = px - 6*facing;
+        }
         lastX = px;
         lastY = py;
         // Leave the hotspot clear and stay visible near the edges.
@@ -23,7 +27,7 @@ struct Motion {
             y = ty;
             started = true;
         }
-        double pull = 1 - std::exp(-11 * dt);
+        double pull = 1 - std::exp(-(dragging ? 22 : 11) * dt);
         double dx = (tx-x)*pull, dy = (ty-y)*pull;
         x += dx;
         y += dy;

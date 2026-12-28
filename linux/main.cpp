@@ -8,11 +8,25 @@
 #include <cstring>
 #include "motion.h"
 #include "draw.h"
+#include "input.h"
 
 static const char* style = "midnight";
 static int size = 88;
 static sockaddr_un address{};
 static Motion motion;
+static Reactions reactions;
+static int lastX, lastY;
+static bool sampled;
+static bool trace;
+static std::string_view lastAct;
+
+static bool pointer(int&, int&);
+static void onMouse(std::string_view key) {
+    if (key=="reset") { reactions={}; return; }
+    int x=lastX, y=lastY;
+    if (key=="1+") pointer(x,y);
+    reactions.event(key,x,y);
+}
 static GtkWindow* window;
 static GdkMonitor* monitor;
 static GMainLoop* loop;
@@ -37,7 +51,8 @@ static bool pointer(int& x, int& y) {
 static void paint(GtkDrawingArea*, cairo_t* cr, int w, int h, gpointer) {
     cairo_translate(cr, w*.5, h*.5);
     cairo_scale(cr, w/128., h/128.);
-    draw_pet(cr, style, motion.facing, motion.speed, motion.phase, motion.idle);
+    draw_pet(cr, style, motion.facing, motion.speed, motion.phase, reactions.sleepTime(),
+             reactions.act.data(), reactions.poseTime());
 }
 
 static void create_window(GdkMonitor* output) {
@@ -90,7 +105,13 @@ static gboolean tick(gpointer) {
                 gint64 now = g_get_monotonic_time();
                 double dt = std::clamp((now-previous)/1e6, .001, .1);
                 previous = now;
-                motion.step(dt, px-rect.x, py-rect.y, rect.width, rect.height, size);
+                reactions.step(dt,px,py,sampled?px-lastX:0,sampled?py-lastY:0);
+                lastX=px; lastY=py; sampled=true;
+                if (trace && lastAct!=reactions.act) {
+                    lastAct=reactions.act;
+                    g_print("pose %s\n",lastAct.data());
+                }
+                motion.step(dt, px-rect.x, py-rect.y, rect.width, rect.height, size, reactions.dragging);
                 gtk_layer_set_margin(window, GTK_LAYER_SHELL_EDGE_LEFT, std::lround(motion.x));
                 gtk_layer_set_margin(window, GTK_LAYER_SHELL_EDGE_TOP, std::lround(motion.y));
                 if (!gtk_widget_get_visible(GTK_WIDGET(window))) gtk_window_present(window);
@@ -101,7 +122,7 @@ static gboolean tick(gpointer) {
             g_object_unref(output);
         }
     }
-    g_timeout_add(motion.idle > 2 ? 80 : 24, tick, nullptr);
+    g_timeout_add(reactions.idle > 2 && reactions.act=="idle" ? 50 : 16, tick, nullptr);
     return G_SOURCE_REMOVE;
 }
 
@@ -162,6 +183,9 @@ int main(int argc, char** argv) {
     auto stop = +[](gpointer) -> gboolean { g_main_loop_quit(loop); return G_SOURCE_REMOVE; };
     g_unix_signal_add(SIGTERM,stop,nullptr);
     g_unix_signal_add(SIGINT,stop,nullptr);
+    trace=g_getenv("CAT_CURSOR_TRACE")!=nullptr;
+    MouseInput input;
+    input.start(address,onMouse);
     tick(nullptr);
     g_main_loop_run(loop);
     if (window) gtk_window_destroy(window);

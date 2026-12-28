@@ -3,10 +3,10 @@ PKGS = gtk4-layer-shell-0 gtk4
 CXXFLAGS ?= -O2
 compile = $(CXX) $(CPPFLAGS) $(CXXFLAGS) -Wall -Wextra -std=c++17 $(shell pkg-config --cflags $(PKGS)) $< $(LDFLAGS) $(shell pkg-config --libs $(PKGS)) -o $@
 
-cat-cursor: main.cpp motion.h draw.h
+cat-cursor: main.cpp motion.h draw.h input.h reactions.h
 	$(compile)
 
-test-motion: test.cpp motion.h draw.h
+test-motion: test.cpp motion.h draw.h input.h reactions.h
 	$(compile)
 
 check: test-motion cat-cursor

@@ -1,5 +1,5 @@
 pkgname=cat-cursor
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc='Animated cat following the pointer on Hyprland'
 arch=('x86_64' 'aarch64')
@@ -7,12 +7,14 @@ options=('!debug')
 url='https://github.com/6axam/cat-cursor'
 license=('LicenseRef-Unspecified')
 depends=('gtk4>=4.12' 'gtk4-layer-shell' 'hyprland' 'cairo' 'glib2' 'gcc-libs')
-source=(main.cpp motion.h draw.h test.cpp Makefile cat-cursor.desktop)
-sha256sums=('d624378181398ff0519ba39afcf9bda9c20c216f3f7ad5a5b49abe72ef2df76c'
-            '83d0a09672330d9e159202b063ab2a41c6a82e35649c3e8407e0071b6765ad9e'
-            '46284439323cc419bd97888e56bc6c6cc600336388656f2e436dce98f9c363b3'
-            'c352a8b5de459fe3f4f0b062b7ddac8cdbc3b990a13ef2ad2aea5628b53958a6'
-            '53bb5fae22a2ea8e264d709e0aabe3dc1880bec6b9a2861deea5c1a2cbef8de7'
+source=(main.cpp motion.h draw.h input.h reactions.h test.cpp Makefile cat-cursor.desktop)
+sha256sums=('0909641c1f5ebfeac15ca615784ed1d465b5f34ae5874f4c2e0e43da2e32b9ee'
+            '0f77d709b0164bc1a6c8fe855e42e70c0667fa8618d59b4f105553902835bcde'
+            'bd9347b1ab6d3c0e0914d8245169338448223cae28da6747b484edee3715f912'
+            '56118ae41e71194ed9f37391b052c23cbc598aac95c9c816f3c95a01c6b4d9c5'
+            '819a96c17b7497554fd417a663b80bcae7c9daac69af83ccd930f30bff20cb32'
+            '5225d1d9e71c16c01f95c2426173d21874ce876f82e9f92ebbb0673c6820411f'
+            'db33b0adf9ca59abce7d2dda94360f9c1b545d755227e1e223e3914098e8d4bf'
             '6c716a0ec220d4f3e8b70fbd76a2f2624354770460b6c5744782ec8e613800c0')
 
 build() { make; }

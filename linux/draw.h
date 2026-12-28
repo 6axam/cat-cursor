@@ -24,7 +24,7 @@ inline constexpr Coat coats[] = {
 
 // Local coordinates are centred on the pet, with a 128-unit square viewport.
 inline void draw_pet(cairo_t* cr, const char* style, double facing, double speed,
-                     double phase, double idle) {
+                     double phase, double idle, const char* act = "idle", double t = 0) {
     const std::string_view name = style ? style : "midnight";
     const auto* coat = &cat_cursor::coats[0];
     for (const auto& candidate : cat_cursor::coats)
@@ -35,14 +35,38 @@ inline void draw_pet(cairo_t* cr, const char* style, double facing, double speed
     const bool tux = name == "tuxedo";
     const bool points = name == "siamese";
     const bool calico = name == "calico";
-    const double sleep = std::clamp((idle - 8) / 1.2, 0., 1.);
+    const std::string_view action = act ? act : "idle";
+    const bool drag = action == "drag", play = action == "play";
+    const bool purr = action == "purr", dizzy = action == "fall";
+    const bool roll = action == "roll", wake = action == "wake";
+    const bool left = action == "leftPaw" || action == "bothPaws";
+    const bool right = action == "rightPaw" || action == "bothPaws";
+    auto ease = [](double u) {
+        u = std::clamp(u, 0., 1.);
+        return u * u * (3 - 2 * u);
+    };
+    auto pulse = [&](double duration) {
+        return std::sin(3.14159265 * std::clamp(t / duration, 0., 1.));
+    };
+    const double tap = (left || right) ? ease(t / .08) * ease((.38 - t) / .19) : 0;
+    const double bow = action == "stretch" ? pulse(1.5) : 0;
+    const double jump = wake ? pulse(.5) : 0;
+    const double wobble = dizzy ? pulse(2) * std::sin(10 * t) : 0;
+    const double bat = play ? .5 + .5 * std::sin(7 * t) : 0;
+    const double sleep = wake ? 1 - ease(t / .24) :
+                         action == "idle" ? ease((idle - 8) / 1.2) : 0;
+    speed *= 1 - sleep;
+    if (drag || roll || play || dizzy || wake || bow > 0) speed = 0;
     const double stride = std::sin(phase);
-    const double bob = -7 * speed * stride * stride + 1.1 * std::sin(phase) * (1 - speed);
-    const double hip = -14 - 4 * speed;
-    const double head = 14 + 10 * speed;
+    const double leap = speed * std::max(0., stride);
+    const double bob = -7 * leap + 1.1 * stride * (1 - speed) - 11 * jump
+                       - 4 * tap + 6 * bat + (purr ? .8 * std::sin(40 * t) : 0);
+    const double hip = -14 - speed * (3 + 3 * stride) - 6 * bow;
+    const double head = drag ? 0 : roll ? 7 : 14 + speed * (8 + 2 * stride) + 6 * bow - 6 * tap;
     const double ground = 35 - 10 * sleep;
-    const double tail_x = -47 - 4 * speed + 4 * std::sin(phase * .5) + 10 * sleep;
-    const double tail_y = -39 + speed * 42 + 7 * std::cos(phase) + 58 * sleep;
+    const double tail_x = drag ? -37 + 8 * std::sin(5 * t) :
+                          -47 - 4 * speed + 4 * std::sin(phase * .5) + 10 * sleep;
+    const double tail_y = drag ? 44 : -39 + speed * 42 + 7 * std::cos(phase) + 58 * sleep - 8 * bow;
 
     cairo_save(cr);
     cairo_new_path(cr);
@@ -77,8 +101,17 @@ inline void draw_pet(cairo_t* cr, const char* style, double facing, double speed
     };
 
     oval(0, ground + 4, 38 + 7 * speed, 6);
-    color(0, .14 - .06 * speed);
+    color(0, drag ? 0 : .14 - .06 * speed);
     cairo_fill(cr);
+
+    cairo_save(cr);
+    if (roll) {
+        cairo_rotate(cr, t);
+        cairo_scale(cr, .8, .8);
+    }
+    if (play) cairo_translate(cr, -2, 0);
+    if (dizzy) cairo_rotate(cr, .18 * wobble);
+    if (drag) cairo_rotate(cr, .1 * std::sin(5 * t));
 
     // Paint all outlines first so the limbs and torso share one silhouette.
     for (bool outline : {true, false}) {
@@ -89,7 +122,7 @@ inline void draw_pet(cairo_t* cr, const char* style, double facing, double speed
         };
         auto tail = [&] {
             cairo_move_to(cr, hip, 8 + bob);
-            cairo_curve_to(cr, -54, 15, -55, -21 + speed * 40 + sleep * 48,
+            cairo_curve_to(cr, -54, 15, -55, drag ? 33 : -21 + speed * 40 + sleep * 48,
                            tail_x, tail_y);
         };
         tail();
@@ -108,20 +141,36 @@ inline void draw_pet(cairo_t* cr, const char* style, double facing, double speed
 
         auto leg = [&](bool front, bool near) {
             const double x = (front ? head - 6 : hip) + (near ? -4 : 5);
-            const double swing = (front == near ? 1 : -1) * speed;
-            const double foot = x + swing * stride * 17 + 3 + sleep * 5;
-            const double y = ground - (near ? 0 : 5) - 11 * std::max(0., swing * std::cos(phase));
-            cairo_move_to(cr, x, 12 + bob);
-            cairo_line_to(cr, foot - 3, y);
-            cairo_line_to(cr, foot, y);
+            // Diagonal pairs trot together, then converge into a gallop.
+            const double gallop = ease((speed - .4) / .5);
+            const double angle = phase + (front ? 0 : 3.14159265)
+                               - (near ? 0 : 3.14159265 - 2.6 * gallop);
+            const double lift = std::max(0., std::cos(angle)) * speed;
+            double foot = x + speed * std::sin(angle) * 17 + 3 + sleep * 5;
+            double y = ground - (near ? 0 : 5) - 12 * lift - 5 * leap - 8 * jump;
+            if (front) foot += 20 * bow;
+            if (purr) y -= 6 * std::max(0., (near ? 1 : -1) * std::sin(11 * t));
+            if (drag) {
+                foot = (near ? -9 : 10) + 5 * std::sin(6 * t);
+                y = 49 + (near ? 3 : -3) * std::cos(8 * t);
+            }
+            if (roll) {
+                foot = x * .5;
+                y = 23;
+            }
+            auto limb = [&] {
+                cairo_move_to(cr, x, 12 + bob);
+                cairo_line_to(cr, (x + foot) * .5 + (front ? -6 : 6) * lift, (12 + bob + y) * .5);
+                cairo_line_to(cr, foot - 3, y);
+                cairo_line_to(cr, foot, y);
+            };
+            limb();
             stroke(outline ? c.outline : c.fur, 13 + border);
             if (!outline) {
                 oval(foot, y, 7, 6.5);
                 fill(tux || points ? c.marking : c.fur);
                 if (!near) {
-                    cairo_move_to(cr, x, 12 + bob);
-                    cairo_line_to(cr, foot - 3, y);
-                    cairo_line_to(cr, foot, y);
+                    limb();
                     color(0, .2);
                     cairo_set_line_width(cr, 13);
                     cairo_stroke(cr);
@@ -129,10 +178,12 @@ inline void draw_pet(cairo_t* cr, const char* style, double facing, double speed
             }
         };
         leg(false, false);
-        leg(true, false);
+        if (!drag && !right && !play) leg(true, false);
         cairo_save(cr);
         cairo_translate(cr, 0, 6 + bob + 3 * sleep);
-        oval(-4, 0, 34 + 5 * speed, (name == "smoke" ? 25 : 23) - 6 * sleep);
+        cairo_rotate(cr, bow * .37 + .09 * speed * std::cos(phase));
+        oval(-4, 0, drag ? 20 : 34 + speed * (3 + 4 * stride) + 4 * bow,
+             drag ? 31 : (name == "smoke" ? 25 : 23) - 6 * sleep - 4 * bow);
         if (!outline) {
             color(c.fur);
             cairo_fill_preserve(cr);
@@ -152,11 +203,12 @@ inline void draw_pet(cairo_t* cr, const char* style, double facing, double speed
         } else shape(c.fur);
         cairo_restore(cr);
         leg(false, true);
-        leg(true, true);
+        if (!drag && !left) leg(true, true);
 
         cairo_save(cr);
-        cairo_translate(cr, head, -10 + bob + 17 * sleep + 5 * speed);
-        cairo_rotate(cr, .14 * sleep + .04 * speed * stride);
+        cairo_translate(cr, head, drag ? -19 : -10 + bob + 17 * sleep + 5 * speed + 23 * bow);
+        cairo_rotate(cr, .14 * sleep + .04 * speed * stride + .14 * bow + .12 * wobble
+                         + (purr ? .12 * std::sin(5 * t) : 0));
         if (!outline && (tux || name == "smoke")) {
             cairo_move_to(cr, -21, 11);
             cairo_curve_to(cr, -18, 22, 8, 24, 17, 14);
@@ -210,9 +262,17 @@ inline void draw_pet(cairo_t* cr, const char* style, double facing, double speed
             cairo_line_to(cr, 11 * side, -18);
             fill(c.inner);
             const double x = 4 + side * 10;
-            if (sleep > .55 || (idle > 0 && std::fmod(idle, 3.8) > 3.65)) {
+            if (dizzy) {
+                for (int d : {-1, 1}) {
+                    cairo_move_to(cr, x - 4, 1 - 4 * d);
+                    cairo_line_to(cr, x + 4, 1 + 4 * d);
+                }
+                stroke(c.eye, 2.6);
+            } else if (purr || bow > .6 || sleep > .55 ||
+                       (action == "idle" && std::fmod(idle, 3.8) > 3.65)) {
                 cairo_move_to(cr, x - 5, 1);
-                cairo_curve_to(cr, x - 3, 5, x + 3, 5, x + 5, 1);
+                const double arc = purr ? -4 : 5;
+                cairo_curve_to(cr, x - 3, arc, x + 3, arc, x + 5, 1);
                 stroke(c.eye, 2.4);
             } else {
                 spot(x, 1, 6.6, 6.6, c.eye);
@@ -223,6 +283,73 @@ inline void draw_pet(cairo_t* cr, const char* style, double facing, double speed
         }
         if (tux || calico || name == "smoke") spot(4, 8, 2.3, 1.6, 0xec8c91);
         cairo_restore(cr);
+    }
+
+    // Draw swatting paws over the cheeks, including the pads at contact.
+    auto paw = [&](double x, double y, double reach) {
+        cairo_move_to(cr, x, 18 + bob);
+        cairo_line_to(cr, x + reach, y);
+        color(c.outline);
+        cairo_set_line_width(cr, 17);
+        cairo_stroke_preserve(cr);
+        stroke(c.fur, 13);
+        spot(x + reach, y, 10, 10, c.outline);
+        spot(x + reach, y, 8, 8, tux || points ? c.marking : c.fur);
+        spot(x + reach, y + 2, 3.5, 2.6, 0xf393a3);
+        for (int i : {-1, 0, 1})
+            spot(x + reach + i * 4, y - 4 + std::abs(i), 1.5, 1.7, 0xf393a3);
+    };
+    if (drag) {
+        paw(-14, -29, -11);
+        paw(14, -29, 11);
+    }
+    if (left) paw(head - 10, ground - tap * 35, 3 - tap * 8);
+    if (right) paw(head + 5, ground - 5 - tap * 36, 3 + tap * 20);
+    if (play) {
+        const double x = 45 + 7 * std::sin(7 * t);
+        const double y = 30 - 10 * std::abs(std::cos(7 * t));
+        paw(head + 5, 10 + 13 * bat, 9 + 14 * bat);
+        cairo_move_to(cr, x, y);
+        cairo_curve_to(cr, x - 5, 55, 54, 41, 63, 48);
+        stroke(0xd83e65, 2);
+        cairo_save(cr);
+        cairo_translate(cr, x, y);
+        cairo_rotate(cr, (x - 46) / 10);
+        spot(0, 0, 11, 11, 0xa7234c);
+        spot(0, 0, 9, 9, 0xf35179);
+        for (int i : {-4, 0, 4}) {
+            cairo_move_to(cr, -7, i - 2);
+            cairo_curve_to(cr, -4, i + 2, 4, i + 2, 7, i - 2);
+            stroke(0xffb0bc, 1.6);
+        }
+        cairo_restore(cr);
+    }
+    cairo_restore(cr);
+
+    if (purr || dizzy) {
+        for (int i : {-1, 0, 1}) {
+            cairo_save(cr);
+            if (purr) {
+                const double age = std::fmod(t + .33 * (i + 1), 1.);
+                const double size = std::max(.01, 7 * pulse(2) * std::sin(age * 3.14159265));
+                cairo_translate(cr, -19 + i * 16 + 4 * std::sin(age * 6), -21 - 33 * age);
+                cairo_scale(cr, size, size);
+                cairo_move_to(cr, 0, 1);
+                cairo_curve_to(cr, -2.3, -.6, -.6, -1.5, 0, -.6);
+                cairo_curve_to(cr, .6, -1.5, 2.3, -.6, 0, 1);
+                fill(0xff5479);
+            } else {
+                const double angle = 5 * t + i * 2.0943951;
+                cairo_translate(cr, 12 + 31 * std::cos(angle), -49 + 6 * std::sin(angle));
+                cairo_rotate(cr, 3 * t);
+                for (int j = 0; j < 10; ++j) {
+                    cairo_line_to(cr, 0, j % 2 ? -2.8 : -7);
+                    cairo_rotate(cr, .62831853);
+                }
+                fill(0xffc335);
+            }
+            cairo_restore(cr);
+        }
     }
     cairo_restore(cr);
 }

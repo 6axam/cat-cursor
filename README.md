@@ -1,7 +1,8 @@
 # Cat Cursor for Linux
 
 A little cat follows your pointer on **Arch Linux with Hyprland**, including **Omarchy**.
-It turns, runs, blinks and falls asleep after eight seconds of stillness.
+It runs after the pointer, swats at clicks and hangs on while you drag.
+Leave the pointer still and it will stretch, play with yarn and fall asleep.
 The normal pointer stays visible. The overlay passes clicks through to the desktop.
 
 ![Midnight, Marmalade, Tuxedo, Calico, Siamese and Smoke](docs/linux.png)
@@ -39,12 +40,33 @@ Cairo, pkg-config and a C++17 compiler installed, run `make check` and
 with `updpkgsums` from pacman-contrib before rebuilding. Remove the installed
 package with `sudo pacman -R cat-cursor`.
 
+## Mouse reactions
+
+![Click, drag, roll, stretch, play and sleep poses](docs/linux-reactions.png)
+
+| Try this | What the cat does |
+| --- | --- |
+| Left or right click | Swats with the corresponding paw |
+| Middle click | Raises both paws |
+| Hold the left button and move more than 6 logical pixels | Hangs on until you release |
+| Scroll up or down | Rolls in the direction of the wheel |
+| Move back and forth five times in 1.3 seconds | Purrs with hearts, or gets dizzy if you shake quickly |
+| Leave the mouse still | Stretches at 7 seconds, plays with yarn at 12 and naps at 40 |
+
+The app registers temporary, non-consuming mouse bindings through Hyprland's
+Lua API and receives the resulting events via its local socket. This requires
+a Lua-enabled Hyprland with `hyprctl eval`. It does not edit your config, read
+keyboard events or access raw input devices. On normal exit the app removes
+its bindings. If killed abruptly, restart it and toggle it off to clean up.
+Without Lua support the cat can still follow the pointer, but button and
+wheel reactions are unavailable.
+
 ## Scope of this port
 
 Tested on Omarchy 4.6.0 with Hyprland 0.57.2 on x86-64. Other compositors and
-X11 are unsupported. The Linux version currently has six cat coats and motion
-animations. The style editor, other animals, toys, sounds, pointer replacement
-and click or scroll reactions described below belong to the upstream apps.
+X11 are unsupported. The Linux renderer uses six cat coats and a yarn toy.
+The style editor, other animals, sounds, extra toys and pointer replacement
+described below belong to the upstream apps.
 
 <details>
 <summary>Original macOS and Windows README</summary>
